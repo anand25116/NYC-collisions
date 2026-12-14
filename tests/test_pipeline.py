@@ -1,5 +1,6 @@
 """End to end: fake API -> bronze parquet -> dbt build (models + tests) -> JSON export."""
 
+import hashlib
 import json
 import os
 import subprocess
@@ -11,6 +12,11 @@ import pytest
 from nyc_collisions import export, ingest
 
 DBT_DIR = Path(__file__).parents[1] / "dbt"
+
+
+def cid(n: int) -> str:
+    """Fixture ids are hashes, like the real source (it switched from integers)."""
+    return hashlib.md5(str(n).encode()).hexdigest()
 
 
 @pytest.fixture(scope="module")
@@ -38,7 +44,8 @@ def built(tmp_path_factory, fixtures_dir=Path(__file__).parent / "fixtures"):
 def test_duplicates_are_removed_keeping_latest(built):
     con = duckdb.connect(built["db"].as_posix(), read_only=True)
     n, injured = con.execute(
-        "select count(*), max(persons_injured) filter (where collision_id = 4000010) from fct_crashes"
+        "select count(*), max(persons_injured) filter (where collision_id = ?) from fct_crashes",
+        [cid(4000010)],
     ).fetchone()
     assert n == 60
     assert injured == 3  # the amended copy from the second run wins
@@ -46,9 +53,9 @@ def test_duplicates_are_removed_keeping_latest(built):
 
 def test_cleaning_rules(built):
     con = duckdb.connect(built["db"].as_posix(), read_only=True)
-    row = lambda cid: con.execute(
+    row = lambda n: con.execute(
         "select borough, latitude, had_bad_coordinates, crash_hour, persons_injured "
-        "from fct_crashes where collision_id = ?", [cid]).fetchone()
+        "from fct_crashes where collision_id = ?", [cid(n)]).fetchone()
     assert row(4000003)[0] == "UNKNOWN"
     assert row(4000004)[1] is None and row(4000004)[2] is True
     assert row(4000005)[1] is None and row(4000005)[2] is False
