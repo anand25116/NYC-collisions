@@ -1,0 +1,44 @@
+version: 2
+
+models:
+  - name: fct_crashes
+    description: One row per NYC motor vehicle collision, deduplicated, typed and cleaned.
+    columns:
+      - name: collision_id
+        tests: [unique, not_null]
+      - name: crash_date
+        tests: [not_null]
+      - name: borough
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['BROOKLYN', 'QUEENS', 'MANHATTAN', 'BRONX', 'STATEN ISLAND', 'UNKNOWN']
+      - name: crash_hour
+        tests:
+          - accepted_values:
+              values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+              quote: false
+      - name: persons_injured
+        tests: [not_null, non_negative]
+      - name: persons_killed
+        tests: [not_null, non_negative]
+      - name: contributing_factor
+        tests: [not_null]
+
+  - name: mart_monthly
+    columns:
+      - name: crashes
+        tests: [non_negative]
+  - name: mart_hour_weekday
+    columns:
+      - name: crash_dow
+        tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6, 7]
+              quote: false
+  - name: mart_factors
+  - name: mart_grid
+    columns:
+      - name: crashes
+        tests: [not_null]
+  - name: mart_pipeline_stats
