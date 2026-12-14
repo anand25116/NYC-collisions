@@ -65,7 +65,7 @@ def export(db_path: Path, out_path: Path, run_results: Path, state_path: Path) -
                               "Motor-Vehicle-Collisions-Crashes/h9gi-nx95",
                 **meta,
                 "tests": test_summary(run_results),
-                "ingest_runs": json.loads(state_path.read_text()).get("runs", [])[-12:]
+                "runs": json.loads(state_path.read_text()).get("runs", [])[-12:]
                 if state_path.exists() else [],
             },
             **{name: table(con, sql) for name, sql in TABLES.items()},

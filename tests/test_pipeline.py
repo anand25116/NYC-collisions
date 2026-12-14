@@ -67,3 +67,9 @@ def test_export_payload(built):
     for key in ("monthly", "heat", "factors", "grid"):
         assert built["payload"][key]["rows"], key
     assert json.loads(built["out"].read_text())["meta"]["rows_in_silver"] == 60
+
+
+def test_export_keeps_run_count_and_run_log_separate(built):
+    meta = built["payload"]["meta"]
+    assert meta["ingest_runs"] == 2
+    assert [r["rows"] for r in meta["runs"]] == [60, 1]
