@@ -72,7 +72,7 @@ def window_start(state: dict, start: str, lookback_days: int) -> str:
 
 
 def fetch_page(session: requests.Session, since: str, offset: int, limit: int,
-               app_token: str | None = None, retries: int = 5) -> str:
+               app_token: str | None = None, retries: int = 6, backoff: float = 2.0) -> str:
     params = {
         "$select": ",".join(COLUMNS),
         "$where": f"crash_date >= '{since}T00:00:00'",
@@ -88,10 +88,12 @@ def fetch_page(session: requests.Session, since: str, offset: int, limit: int,
                 raise requests.HTTPError(f"HTTP {resp.status_code}", response=resp)
             resp.raise_for_status()
             return resp.text
-        except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as exc:
+        # RequestException also covers dropped connections mid-body (ChunkedEncodingError),
+        # which the API does now and then on large pages.
+        except requests.RequestException as exc:
             if attempt == retries:
                 raise
-            wait = 2 ** attempt
+            wait = backoff ** attempt
             log.warning("page at offset %s failed (%s), retrying in %ss", offset, exc, wait)
             time.sleep(wait)
     raise AssertionError("unreachable")
