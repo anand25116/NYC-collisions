@@ -13,7 +13,7 @@ with bronze as (
 latest as (
     select *
     from bronze
-    where try_cast(collision_id as bigint) is not null
+    where nullif(trim(collision_id), '') is not null
     qualify row_number() over (
         partition by collision_id order by _ingested_at desc, _run_id desc
     ) = 1
@@ -21,7 +21,8 @@ latest as (
 
 typed as (
     select
-        cast(collision_id as bigint)                                    as collision_id,
+        -- Text, not a number: NYC switched collision_id from integers to 32-character hashes.
+        trim(collision_id)                                              as collision_id,
         cast(left(crash_date, 10) as date)                              as crash_date,
         try_cast(split_part(crash_time, ':', 1) as integer)             as crash_hour,
         nullif(upper(trim(borough)), '')                                as borough_raw,
