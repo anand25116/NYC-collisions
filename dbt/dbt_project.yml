@@ -1,0 +1,28 @@
+name: nyc_collisions
+version: "1.0.0"
+config-version: 2
+profile: nyc_collisions
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Glob of bronze parquet files written by `python -m nyc_collisions.ingest`.
+  bronze_glob: "../data/bronze/run=*/*.parquet"
+  # Bounding box for New York City. Coordinates outside it are treated as missing.
+  nyc_bbox: {lat_min: 40.49, lat_max: 40.92, lon_min: -74.27, lon_max: -73.68}
+  # Grid cell size in degrees for the map mart (about 500 m north-south).
+  grid_size: 0.005
+
+models:
+  nyc_collisions:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
+
+flags:
+  send_anonymous_usage_stats: false
