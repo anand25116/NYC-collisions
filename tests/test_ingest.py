@@ -49,3 +49,22 @@ def test_empty_response_leaves_no_run_folder(tmp_path, fake_session, fixtures_di
     bronze = tmp_path / "bronze"
     ingest.run(bronze, session=fake_session(empty))
     assert list(bronze.glob("run=*")) == []
+
+
+def test_fetch_page_retries_dropped_connections():
+    import requests
+
+    from tests.conftest import FakeResponse
+
+    class Flaky:
+        calls = 0
+
+        def get(self, *args, **kwargs):
+            Flaky.calls += 1
+            if Flaky.calls < 3:
+                raise requests.exceptions.ChunkedEncodingError("connection broken")
+            return FakeResponse("collision_id\n1\n")
+
+    text = ingest.fetch_page(Flaky(), "2024-01-01", 0, 10, backoff=0)
+    assert text.startswith("collision_id")
+    assert Flaky.calls == 3
