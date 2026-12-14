@@ -1,0 +1,2 @@
+collision_id,crash_date,crash_time,borough,zip_code,latitude,longitude,number_of_persons_injured,number_of_persons_killed,number_of_pedestrians_injured,number_of_pedestrians_killed,number_of_cyclist_injured,number_of_cyclist_killed,number_of_motorist_injured,number_of_motorist_killed,contributing_factor_vehicle_1,vehicle_type_code1
+4000010,2024-05-11T00:00:00.000,21:04,BRONX,11201,40.855874,-73.875618,3,0,1,0,0,0,3,0,Illnes,Sedan
