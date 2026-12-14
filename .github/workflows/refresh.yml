@@ -1,0 +1,68 @@
+name: refresh data
+
+# Pulls the latest crashes from NYC Open Data, rebuilds the warehouse, runs every dbt test,
+# and commits the new site_data/nyc_collisions.json that the portfolio page reads.
+on:
+  schedule:
+    - cron: "0 11 * * 1"   # Mondays 11:00 UTC
+  workflow_dispatch:
+  pull_request:
+    paths: ["src/**", "dbt/**", ".github/workflows/refresh.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    # Fork PRs can't push back, so only run there for this repository's own branches.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+
+      # Bronze is cached between runs, so each run only pulls new and recently amended days.
+      - name: Restore bronze layer
+        uses: actions/cache/restore@v4
+        with:
+          path: data/bronze
+          key: bronze-${{ github.run_id }}
+          restore-keys: bronze-
+
+      - name: Ingest
+        run: make ingest
+        env:
+          SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+
+      - name: Save bronze layer
+        uses: actions/cache/save@v4
+        with:
+          path: data/bronze
+          key: bronze-${{ github.run_id }}
+
+      - name: dbt build (models + tests)
+        run: make build
+
+      - name: Export page data
+        run: make export
+
+      - name: Commit page data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site_data/nyc_collisions.json
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Refresh page data ($(date -u +%F))"
+          git pull --rebase
+          git push
