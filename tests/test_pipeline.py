@@ -71,9 +71,13 @@ def test_export_payload(built):
     assert meta["duplicates_removed"] == 1
     assert meta["tests"]["fail"] == 0 and meta["tests"]["error"] == 0
     assert meta["tests"]["total"] >= 15
-    for key in ("monthly", "heat", "factors", "grid"):
+    for key in ("monthly", "heat", "factors", "vehicles", "grid"):
         assert built["payload"][key]["rows"], key
     assert json.loads(built["out"].read_text())["meta"]["rows_in_silver"] == 60
+    # every fixture crash's first vehicle is a "Sedan", which belongs in the car bucket
+    vehicles = built["payload"]["vehicles"]
+    group = vehicles["columns"].index("vehicle_group")
+    assert {r[group] for r in vehicles["rows"]} == {"Car or SUV"}
 
 
 def test_export_keeps_run_count_and_run_log_separate(built):

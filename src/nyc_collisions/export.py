@@ -19,6 +19,7 @@ TABLES = {
     "heat": "select borough, crash_dow, crash_hour, crashes, injury_crashes, persons_injured, "
             "persons_killed from mart_hour_weekday order by 1, 2, 3",
     "factors": "select * from mart_factors order by borough, crashes desc",
+    "vehicles": "select * from mart_vehicles order by borough, crashes desc",
     "grid": "select lat, lon, borough, crashes, injury_crashes, persons_injured, persons_killed, "
             "pedestrian_casualties, cyclist_casualties from mart_grid order by lat, lon",
 }
