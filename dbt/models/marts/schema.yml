@@ -37,6 +37,15 @@ models:
               values: [1, 2, 3, 4, 5, 6, 7]
               quote: false
   - name: mart_factors
+  - name: mart_vehicles
+    columns:
+      - name: vehicle_group
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Car or SUV', 'Taxi or for-hire', 'Truck or van', 'Bus', 'Motorcycle', 'Bike, e-bike or scooter', 'Other', 'Not recorded']
+      - name: crashes
+        tests: [not_null]
   - name: mart_grid
     columns:
       - name: crashes
